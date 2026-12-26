@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog Desain & Order</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(-45deg, #eff6ff, #e0e7ff, #f0f9ff, #eef2ff);
+      background-size: 400% 400%;
+      animation: aurora 14s ease infinite;
+      min-height: 100vh;
+    }
+    @keyframes aurora {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .dot-grid {
+      background-image: radial-gradient(rgba(59,130,246,0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+    .btn-tap { transition: transform 0.14s ease, box-shadow 0.2s ease; }
+    .btn-tap:active { transform: scale(0.95); }
+    .reveal { opacity: 0; transform: translateY(16px); transition: all 0.4s ease; }
+    .reveal.show { opacity: 1; transform: translateY(0); }
+    #scroll-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #6366f1, #06b6d4);
+      z-index: 9999; transition: width 0.1s linear;
+    }
+  </style>
+</head>
+<body class="text-slate-800 dot-grid">
+  <div id="scroll-bar"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 glass shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold shadow-md">KD</div>
+        <div>
+          <h1 class="font-extrabold text-slate-900 leading-tight">Katalog Desain</h1>
+          <p class="text-[11px] text-slate-500 font-medium">Order Cepat & Otomatis</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sfx" type="button" class="btn-tap px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50">
+          🔊 SFX ON
+        </button>
+        <button id="btn-history" type="button" class="btn-tap relative px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">
+          📋 Histori
+          <span id="history-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <section class="text-center max-w-2xl mx-auto mb-8">
+      <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold mb-3">
+        ✨ Proses Cepat • Desain Berkualitas
+      </span>
+      <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2">
+        Pilih Desain Favoritmu & Order Langsung
+      </h2>
+      <p class="text-slate-600 text-sm md:text-base">
+        Pilih template, isi data store, unggah gambar/QRIS, bayar via QRIS, lalu pantau hasil desainmu di menu Histori.
+      </p>
+    </section>
+
+    <div id="category-tabs" class="flex flex-wrap justify-center gap-2 mb-8"></div>
+    <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+  </main>
+
+  <!-- Modal Checkout -->
+  <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 relative">
+      <button type="button" onclick="closeCheckout()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">Form Pemesanan</h3>
+      <p id="co-product-title" class="text-sm font-semibold text-blue-600 mb-4"></p>
+
+      <form id="form-checkout" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Store / Nama Pembeli *</label>
+          <input id="co-name" type="text" required placeholder="Contoh: Raka Store" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Pembeli *</label>
+          <input id="co-wa" type="tel" required placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+        </div>
+
+        <div>
+          <label id="co-upload-label" class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar</label>
+          <input id="co-file" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-50 file:text-blue-700 file:font-bold hover:file:bg-blue-100" />
+          <div id="co-preview-wrap" class="hidden mt-2 relative inline-block">
+            <img id="co-preview" class="h-24 rounded-xl border border-slate-200 object-cover" alt="Preview" />
+            <button type="button" onclick="clearUpload()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold">✕</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Pesanan</label>
+          <textarea id="co-note" rows="2" placeholder="Tulis warna, konsep, atau detail lainnya..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 text-center">
+          <p class="text-xs font-bold text-blue-900 mb-1">Pembayaran QRIS</p>
+          <p id="co-merchant" class="text-xs text-slate-600 mb-2"></p>
+          <img id="co-qris-img" class="mx-auto w-44 h-44 object-contain bg-white p-2 rounded-xl border border-slate-200 mb-2" alt="QRIS" />
+          <p class="text-xs font-extrabold text-slate-900 mb-2">Total: <span id="co-price"></span></p>
+          <p class="text-[11px] text-slate-500">Setelah bayar, klik tombol di bawah untuk menyimpan pesanan & konfirmasi ke WA Admin.</p>
+        </div>
+
+        <button type="submit" class="btn-tap w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-200">
+          ✅ Kirim Pesanan & Konfirmasi WA Admin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Histori Pembeli -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 relative">
+      <button type="button" onclick="closeHistory()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      <h3 class="text-lg font-extrabold text-slate-900 mb-3">📋 Histori Pembelian Saya</h3>
+
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button type="button" onclick="setHistoryFilter('Semua')" class="hist-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">Semua</button>
+        <button type="button" onclick="setHistoryFilter('Pending')" class="hist-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Pending</button>
+        <button type="button" onclick="setHistoryFilter('Selesai')" class="hist-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Selesai</button>
+      </div>
+
+      <div id="history-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      settings: 'kd_settings_v1',
+      products: 'kd_products_v1',
+      orders: 'kd_orders_v1'
+    };
+
+    const DEFAULT_SETTINGS = {
+      merchantName: 'Katalog Desain Store',
+      adminWa: '6281234567890',
+      adminEmail: 'admin@tokodesain.com',
+      qrisUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=QRIS-DEMO-STORE'
+    };
+
+    function svgThumb(c1, c2, label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="400" height="400" rx="32" fill="url(#g)"/><rect x="36" y="36" width="328" height="328" rx="22" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="4"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="34">${label}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', title: 'QRIS All Payment Blue', category: 'QRIS Frame', price: 15000, image: svgThumb('#2563eb', '#1e40af', 'QRIS BLUE') },
+      { id: 'p2', title: 'QRIS Gaming Neon', category: 'QRIS Frame', price: 20000, image: svgThumb('#7c3aed', '#4c1d95', 'QRIS NEON') },
+      { id: 'p3', title: 'Logo Monogram Gold', category: 'Logo', price: 25000, image: svgThumb('#d97706', '#78350f', 'LOGO GOLD') },
+      { id: 'p4', title: 'Logo Esports Cyber', category: 'Logo', price: 30000, image: svgThumb('#0891b2', '#164e63', 'ESPORTS') },
+      { id: 'p5', title: 'Frame Testimoni Clean', category: 'Testimoni', price: 10000, image: svgThumb('#059669', '#064e3b', 'TESTIMONI') },
+      { id: 'p6', title: 'Poster Akun FF Pro', category: 'Poster Akun', price: 15000, image: svgThumb('#dc2626', '#7f1d1d', 'POSTER FF') }
+    ];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch {}
+    }
+
+    let settings = loadJSON(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+    let products = loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+    let orders = loadJSON(STORAGE_KEYS.orders, []);
+    let activeCategory = 'Semua';
+    let historyFilter = 'Semua';
+    let selectedProduct = null;
+    let uploadedImage = '';
+    let sfxEnabled = true;
+
+    // === SUARA WEB AUDIO API ===
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSfx(type = 'tap') {
+      if (!sfxEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.15);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+      } catch {}
+    }
+
+    document.addEventListener('pointerdown', () => initAudio(), { once: true });
+
+    function formatRp(n) {
+      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function renderTabs() {
+      const cats = ['Semua', 'Testimoni', 'QRIS Frame', 'Poster Akun', 'Logo'];
+      document.getElementById('category-tabs').innerHTML = cats.map(c => `
+        <button type="button" onclick="selectCategory('${c}')" class="btn-tap px-4 py-2 rounded-2xl text-xs md:text-sm font-bold transition ${
+          activeCategory === c
+            ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
+            : 'bg-white/90 text-slate-700 hover:bg-blue-50 border border-slate-200'
+        }">${c}</button>
+      `).join('');
+    }
+
+    function selectCategory(cat) {
+      playSfx('tap');
+      activeCategory = cat;
+      renderTabs();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      products = loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+      const grid = document.getElementById('product-grid');
+      const list = activeCategory === 'Semua' ? products : products.filter(p => p.category === activeCategory);
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500 text-sm">Belum ada produk di kategori ini.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(p => `
+        <div class="reveal glass rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col">
+          <div class="aspect-square bg-slate-100 overflow-hidden">
+            <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover hover:scale-105 transition duration-300" />
+          </div>
+          <div class="p-3.5 flex flex-col flex-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mb-1">${p.category}</span>
+            <h3 class="font-bold text-slate-900 text-sm leading-snug mb-2 line-clamp-2">${p.title}</h3>
+            <div class="mt-auto flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900 text-sm">${formatRp(p.price)}</span>
+              <button type="button" onclick="openCheckout('${p.id}')" class="btn-tap px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                Beli
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      observeReveal();
+    }
+
+    function observeReveal() {
+      if (!('IntersectionObserver' in window)) {
+        document.querySelectorAll('.reveal').forEach(el => el.classList.add('show'));
+        return;
+      }
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
+      }, { threshold: 0.05 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    }
+
+    function openCheckout(id) {
+      playSfx('tap');
+      settings = loadJSON(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+      products = loadJSON(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+      selectedProduct = products.find(p => p.id === id);
+      if (!selectedProduct) return;
+
+      uploadedImage = '';
+      document.getElementById('form-checkout').reset();
+      document.getElementById('co-preview-wrap').classList.add('hidden');
+      document.getElementById('co-product-title').textContent = `${selectedProduct.title} (${selectedProduct.category})`;
+      document.getElementById('co-price').textContent = formatRp(selectedProduct.price);
+      document.getElementById('co-merchant').textContent = settings.merchantName;
+      document.getElementById('co-qris-img').src = settings.qrisUrl;
+
+      const labelMap = {
+        'QRIS Frame': 'Upload Gambar QRIS Pembeli (Wajib) *',
+        'Logo': 'Upload Gambar Referensi Logo (Opsional)',
+        'Testimoni': 'Upload Screenshot Testimoni (Opsional)',
+        'Poster Akun': 'Upload Screenshot Akun / Karakter (Opsional)'
+      };
+      document.getElementById('co-upload-label').textContent = labelMap[selectedProduct.category] || 'Upload Gambar';
+      document.getElementById('modal-checkout').classList.remove('hidden');
+    }
+
+    function closeCheckout() {
+      playSfx('tap');
+      document.getElementById('modal-checkout').classList.add('hidden');
+    }
+
+    function clearUpload() {
+      playSfx('tap');
+      uploadedImage = '';
+      document.getElementById('co-file').value = '';
+      document.getElementById('co-preview-wrap').classList.add('hidden');
+    }
+
+    document.getElementById('co-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedImage = reader.result;
+        document.getElementById('co-preview').src = uploadedImage;
+        document.getElementById('co-preview-wrap').classList.remove('hidden');
+        playSfx('success');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('form-checkout').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!selectedProduct) return;
+      if (selectedProduct.category === 'QRIS Frame' && !uploadedImage) {
+        playSfx('error');
+        alert('Untuk kategori QRIS Frame, wajib upload gambar QRIS kamu!');
+        return;
+      }
+
+      const name = document.getElementById('co-name').value.trim();
+      const wa = document.getElementById('co-wa').value.trim();
+      const note = document.getElementById('co-note').value.trim();
+      const orderId = 'ORD-' + Date.now().toString().slice(-6);
+
+      const newOrder = {
+        id: orderId,
+        createdAt: new Date().toLocaleString('id-ID'),
+        productId: selectedProduct.id,
+        productTitle: selectedProduct.title,
+        category: selectedProduct.category,
+        price: selectedProduct.price,
+        buyerName: name,
+        buyerWa: wa,
+        note,
+        buyerImage: uploadedImage,
+        status: 'pending',
+        finalDesign: '',
+        adminNote: ''
+      };
+
+      orders = [newOrder, ...loadJSON(STORAGE_KEYS.orders, [])];
+      saveJSON(STORAGE_KEYS.orders, orders);
+      updateHistoryBadge();
+      playSfx('success');
+      closeCheckout();
+
+      const msg = `Halo Admin, saya sudah order:%0A- ID Order: ${orderId}%0A- Produk: ${selectedProduct.title} (${selectedProduct.category})%0A- Total: ${formatRp(selectedProduct.price)}%0A- Nama Store: ${name}%0A- WA Pembeli: ${wa}%0A- Catatan: ${note || '-'}%0A%0ASaya lampirkan bukti pembayaran & gambar (jika ada).`;
+      const waNumber = (settings.adminWa || '').replace(/\D/g, '');
+      window.open(`https://wa.me/${waNumber}?text=${msg}`, '_blank');
+      openHistory();
+    });
+
+    function updateHistoryBadge() {
+      orders = loadJSON(STORAGE_KEYS.orders, []);
+      const badge = document.getElementById('history-badge');
+      const count = orders.filter(o => o.status !== 'done').length;
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openHistory() {
+      playSfx('tap');
+      orders = loadJSON(STORAGE_KEYS.orders, []);
+      renderHistory();
+      document.getElementById('modal-history').classList.remove('hidden');
+    }
+
+    function closeHistory() {
+      playSfx('tap');
+      document.getElementById('modal-history').classList.add('hidden');
+    }
+
+    function setHistoryFilter(f) {
+      playSfx('tap');
+      historyFilter = f;
+      document.querySelectorAll('.hist-tab').forEach(btn => {
+        const active = btn.textContent.trim() === f;
+        btn.className = active
+          ? 'hist-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
+          : 'hist-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      renderHistory();
+    }
+
+    function acceptDesign(orderId) {
+      orders = loadJSON(STORAGE_KEYS.orders, []);
+      const idx = orders.findIndex(o => o.id === orderId);
+      if (idx === -1) return;
+      orders[idx].status = 'done';
+      saveJSON(STORAGE_KEYS.orders, orders);
+      playSfx('success');
+      updateHistoryBadge();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const wrap = document.getElementById('history-list');
+      let list = orders;
+      if (historyFilter === 'Pending') list = orders.filter(o => o.status !== 'done');
+      if (historyFilter === 'Selesai') list = orders.filter(o => o.status === 'done');
+
+      if (!list.length) {
+        wrap.innerHTML = `<p class="text-center py-8 text-sm text-slate-500">Belum ada pesanan di tab ini.</p>`;
+        return;
+      }
+
+      const stepMap = { pending: 1, paid: 2, sent: 3, done: 4 };
+      const labelMap = {
+        pending: 'Menunggu Verifikasi',
+        paid: 'Uang Masuk • Diproses',
+        sent: 'Desain Terkirim • Siap Diterima',
+        done: 'Selesai'
+      };
+
+      wrap.innerHTML = list.map(o => {
+        const step = stepMap[o.status] || 1;
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <p class="text-xs font-extrabold text-blue-600">${o.id}</p>
+                <h4 class="font-bold text-slate-900 text-sm">${o.productTitle}</h4>
+                <p class="text-[11px] text-slate-500">${o.buyerName} • ${o.createdAt}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                o.status === 'done' ? 'bg-emerald-100 text-emerald-700' :
+                o.status === 'sent' ? 'bg-indigo-100 text-indigo-700' :
+                o.status === 'paid' ? 'bg-blue-100 text-blue-700' :
+                'bg-amber-100 text-amber-700'
+              }">${labelMap[o.status] || o.status}</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1 text-[10px] font-bold text-center my-3">
+              ${['Order', 'Verifikasi', 'Terkirim', 'Selesai'].map((lbl, i) => `
+                <div class="py-1 rounded-lg ${i + 1 <= step ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}">${i + 1}. ${lbl}</div>
+              `).join('')}
+            </div>
+
+            ${o.finalDesign ? `
+              <div class="mt-3 p-3 rounded-xl bg-white border border-slate-200">
+                <p class="text-xs font-bold text-slate-700 mb-2">🎁 Hasil Desain dari Admin:</p>
+                ${o.adminNote ? `<p class="text-xs text-slate-600 mb-2">Catatan Admin: ${o.adminNote}</p>` : ''}
+                <img src="${o.finalDesign}" class="w-full max-h-60 object-contain rounded-xl border border-slate-100 mb-3" alt="Desain Final" />
+                <div class="flex flex-wrap gap-2">
+                  <a href="${o.finalDesign}" download="${o.id}-desain.png" class="btn-tap px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">⬇️ Unduh Desain</a>
+                  ${o.status === 'sent' ? `<button type="button" onclick="acceptDesign('${o.id}')" class="btn-tap px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✅ Terima & Selesaikan</button>` : ''}
+                </div>
+              </div>
+            ` : `<p class="text-[11px] text-slate-500 mt-1">Hasil desain akan tampil di sini setelah admin memverifikasi pembayaran dan mengirim desain.</p>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-sfx').addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('btn-sfx').textContent = sfxEnabled ? '🔊 SFX ON' : '🔇 SFX OFF';
+      if (sfxEnabled) playSfx('tap');
+    });
+
+    document.getElementById('btn-history').addEventListener('click', openHistory);
+
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      document.getElementById('scroll-bar').style.width = pct + '%';
+    });
+
+    renderTabs();
+    renderProducts();
+    updateHistoryBadge();
+  </script>
+</body>
+</html>
